@@ -18,12 +18,10 @@ jobs:
       - name: Check out game
         uses: actions/checkout@v4
 
-      - name: Set up Godot export templates
+      - name: Use Godot Android SDK and export templates
         run: |
-          mkdir -p ~/.local/share/godot/export_templates
-          mkdir -p ~/.config
-          mv /root/.config/godot ~/.config/godot
-          mv /root/.local/share/godot/export_templates/4.4.1.stable ~/.local/share/godot/export_templates/4.4.1.stable
+          test -f /root/.config/godot/editor_settings-4.4.tres
+          test -d /root/.local/share/godot/export_templates/4.4.1.stable
 
       - name: Create temporary Android debug key
         run: |
@@ -37,6 +35,7 @@ jobs:
 
       - name: Import project and export APK
         env:
+          HOME: /root
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android

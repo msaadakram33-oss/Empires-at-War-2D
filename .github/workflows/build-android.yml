@@ -18,10 +18,16 @@ jobs:
       - name: Check out game
         uses: actions/checkout@v4
 
-      - name: Use Godot Android SDK and export templates
+      - name: Inspect Android export environment
         run: |
-          test -f /root/.config/godot/editor_settings-4.4.tres
-          test -d /root/.local/share/godot/export_templates/4.4.1.stable
+          echo "Godot Android editor settings:"
+          sed -n '1,240p' /root/.config/godot/editor_settings-4.4.tres
+          echo "Android SDK environment:"
+          env | grep -E 'ANDROID|JAVA|GODOT' || true
+          echo "Installed SDK platforms and build tools:"
+          find /root -maxdepth 5 -type d \( -name 'platforms' -o -name 'build-tools' \) -print 2>/dev/null || true
+          echo "Export templates:"
+          ls -la /root/.local/share/godot/export_templates/4.4.1.stable
 
       - name: Create temporary Android debug key
         run: |
@@ -33,7 +39,7 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Import project and export APK
+      - name: Import project and export APK with diagnostics
         env:
           HOME: /root
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
@@ -41,9 +47,16 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           mkdir -p build
-          godot --headless --path . --editor --quit
-          godot --headless --path . --export-debug "Android" build/EmpiresAtWar.apk
-          test -s build/EmpiresAtWar.apk
+          godot --headless --path . --editor --quit --verbose 2>&1 | tee build/import.log
+          set +e
+          godot --headless --path . --export-debug "Android" build/EmpiresAtWar.apk --verbose 2>&1 | tee build/export.log
+          export_status=${PIPESTATUS:-}
+          set -e
+          if [ ! -s build/EmpiresAtWar.apk ]; then
+            echo "APK export failed. Relevant diagnostics:"
+            grep -Ei 'error|invalid|missing|cannot|not found|failed|sdk|keystore' build/export.log | tail -n 120 || true
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

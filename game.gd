@@ -176,7 +176,7 @@ func _draw() -> void:
 		var u: Dictionary = units[i]
 		var p: Vector2 = _iso(u["pos"])
 		var col: Color = u["color"]
-		draw_ellipse(p + Vector2(0, 5), Vector2(13, 7), Color(0.04,0.08,0.05,0.45))
+		draw_circle(p + Vector2(0, 5), 8, Color(0.04,0.08,0.05,0.45))
 		draw_circle(p + Vector2(0,-7), 11, col)
 		draw_arc(p + Vector2(0,-7), 11, 0, TAU, 24, Color(0.08,0.08,0.08), 2)
 		var initials := str(u["kind"]).substr(0, 1)
